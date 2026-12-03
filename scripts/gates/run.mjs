@@ -100,6 +100,13 @@ const gates = {
   },
 }
 
+const KNOWN = ['G1', 'G2', 'G3', 'G4', 'G5', 'G6', 'G7', 'G8', 'G9', 'G10', 'G11', 'G12', 'G13']
+const unknown = only.filter((id) => !KNOWN.includes(id))
+if (unknown.length) {
+  console.error(`gate desconhecido em --only: ${unknown.join(', ')} (válidos: ${KNOWN.join(' ')})`)
+  process.exit(2)
+}
+
 await prepare()
 const wanted = (id) => !only.length || only.includes(id)
 const ARCH_IDS = ['G4', 'G5', 'G6', 'G7', 'G8', 'G9', 'G11', 'G12', 'G13']
@@ -124,6 +131,13 @@ for (const r of results) {
 }
 for (const id of ARCH_IDS.filter(wanted)) status[id] = archViolations.filter((v) => v.rule === id).length
 for (const v of archViolations) lines.push(v)
+
+// Trava contra "passou porque nada rodou": todo gate pedido precisa ter reportado um resultado.
+const missing = (only.length ? only : KNOWN).filter((id) => !(id in status))
+if (missing.length) {
+  console.error(`gates sem resultado: ${missing.join(', ')}`)
+  process.exit(2)
+}
 
 const order = (id) => Number(id.slice(1))
 for (const id of Object.keys(status).sort((a, b) => order(a) - order(b))) {
