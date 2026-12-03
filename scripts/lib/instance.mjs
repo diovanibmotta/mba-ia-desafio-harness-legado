@@ -52,8 +52,20 @@ function canListen(port, host) {
   })
 }
 
+// Há porta que aceita bind duplicado (Docker Desktop, Windows): por isso também tenta conectar.
+function accepts(port, host) {
+  return new Promise((resolve) => {
+    const socket = net.connect({ port, host })
+    socket.setTimeout(500)
+    socket.once('connect', () => (socket.destroy(), resolve(true)))
+    socket.once('timeout', () => (socket.destroy(), resolve(false)))
+    socket.once('error', () => resolve(false))
+  })
+}
+
 export async function isFree(port) {
-  return (await canListen(port, '0.0.0.0')) && (await canListen(port, '127.0.0.1'))
+  if (!(await canListen(port, '0.0.0.0')) || !(await canListen(port, '127.0.0.1'))) return false
+  return !(await accepts(port, '127.0.0.1')) && !(await accepts(port, '::1'))
 }
 
 export async function findFreePort(start, taken = []) {

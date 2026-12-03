@@ -38,8 +38,17 @@ state.ports = ports
 writeState(state)
 
 step(`Postgres (projeto docker compose ${project})`)
-const upDb = compose(['up', '-d', '--wait'], { BALCAO_DB_PORT: String(ports.db) })
-if (upDb.status !== 0) throw new Error(`docker compose up falhou:\n${upDb.stderr || upDb.stdout}`)
+// Se o Docker recusar a porta (alocada por outro container), tenta a próxima.
+for (let attempt = 0; ; attempt++) {
+  const upDb = compose(['up', '-d', '--wait'], { BALCAO_DB_PORT: String(ports.db) })
+  if (upDb.status === 0) break
+  const log = upDb.stderr || upDb.stdout
+  if (attempt >= 20 || !/port is already allocated|address already in use/i.test(log)) throw new Error(`docker compose up falhou:\n${log}`)
+  compose(['down'])
+  ports.db = await findFreePort(ports.db + 1, Object.values(ports))
+  state.ports = ports
+  writeState(state)
+}
 
 const uploadDir = path.join(stateDir, 'uploads')
 fs.mkdirSync(uploadDir, { recursive: true })
