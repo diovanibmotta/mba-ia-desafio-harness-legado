@@ -4,7 +4,6 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { compose, findFreePort, logsDir, project, readState, root, run, runOrFail, spawnDetached, stateDir, stopApps, writeState } from './lib/instance.mjs'
 
-const isWin = process.platform === 'win32'
 const step = (msg) => console.log(`\n==> ${msg}`)
 
 if (Number(process.versions.node.split('.')[0]) < 22) throw new Error('Node.js 22 ou superior é necessário')
