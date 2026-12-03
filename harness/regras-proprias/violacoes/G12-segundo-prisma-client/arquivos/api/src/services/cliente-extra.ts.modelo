@@ -1,0 +1,4 @@
+import { PrismaClient } from '@prisma/client'
+
+// Segundo cliente do banco, fora de repositories/prisma.ts.
+export const outroBanco = new PrismaClient()
