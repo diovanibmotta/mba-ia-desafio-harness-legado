@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { TicketService, formatTicketRef } from './ticket-service'
-import { HttpError } from '../http/errors'
-import { CurrentUser, Ticket } from '../domain/ticket'
+import { TicketService } from './ticket-service'
+import { formatTicketRef } from './notification-service'
+import { HttpError } from '../domain/errors'
+import { CurrentUser, Reply, Ticket } from '../domain/ticket'
 import { TicketFilter, TicketRepository, TicketUpdate } from '../repositories/ticket-repository'
 import { ReplyRepository } from '../repositories/reply-repository'
 
@@ -46,6 +47,10 @@ class FakeTicketRepository implements TicketRepository {
     return { items: items.slice((page - 1) * pageSize, page * pageSize), total: items.length }
   }
 
+  async findPendingTriage(limit: number) {
+    return this.items.filter((t) => t.triageStatus === 'pending').slice(0, limit)
+  }
+
   async update(id: string, data: TicketUpdate) {
     const ticket = this.items.find((t) => t.id === id)!
     Object.assign(ticket, data, { updatedAt: new Date() })
@@ -54,10 +59,15 @@ class FakeTicketRepository implements TicketRepository {
 }
 
 class FakeReplyRepository implements ReplyRepository {
-  items: any[] = []
+  items: Reply[] = []
 
   async create(data: { ticketId: string; authorId: string; body: string }) {
-    const reply = { id: `reply-${this.items.length + 1}`, ...data, createdAt: new Date() }
+    const reply: Reply = {
+      id: `reply-${this.items.length + 1}`,
+      ...data,
+      createdAt: new Date(),
+      author: { id: data.authorId, name: 'Autor', role: 'agent' },
+    }
     this.items.push(reply)
     return reply
   }
@@ -70,7 +80,7 @@ const otherAgent: CurrentUser = { id: 'a2', role: 'agent' }
 const admin: CurrentUser = { id: 'adm', role: 'admin' }
 
 async function expectHttpError(promise: Promise<unknown>, status: number, code: string) {
-  const err: any = await promise.catch((e) => e)
+  const err = (await promise.catch((e: unknown) => e)) as HttpError
   expect(err).toBeInstanceOf(HttpError)
   expect(err.status).toBe(status)
   expect(err.code).toBe(code)
