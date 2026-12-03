@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Instalado por scripts/up.sh (git config core.hooksPath .githooks).
+# Barra o commit se os gates rápidos falharem: G1 tipos, G2 lint e as regras de arquitetura (G4..G9, G11..G13).
+# Os gates lentos (G3 testes e G10 código morto) ficam para `bash scripts/gates.sh`.
+cd "$(git rev-parse --show-toplevel)" || exit 1
+echo "pre-commit: rodando gates rápidos (tipos, lint, arquitetura)..."
+node scripts/gates/run.mjs --only G1,G2,G4,G5,G6,G7,G8,G9,G11,G12,G13 || {
+  echo "pre-commit: commit bloqueado. Corrija as violações acima (ou rode: bash scripts/gates.sh)." >&2
+  exit 1
+}
